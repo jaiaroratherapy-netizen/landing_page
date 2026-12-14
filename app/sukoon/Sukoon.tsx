@@ -10,16 +10,20 @@ import css from './sukoon.module.css'
 // The address holds the place (#angry/2), so the phone's back button works and nothing is saved anywhere.
 const onHash = (f: () => void) => { window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f) }
 const media = (q: string) => [(f: () => void) => { const m = window.matchMedia(q); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, () => window.matchMedia(q).matches] as const
-const [subDark, isDark] = media('(prefers-color-scheme: dark)'), [subStill, isStill] = media('(prefers-reduced-motion: reduce)')
+const [subStill, isStill] = media('(prefers-reduced-motion: reduce)')
+// Day or night comes from the visitor's own clock: day from 6:00 to 18:30. Checked again every half minute and on returning to the tab.
+const DAWN = 6 * 60, DUSK = 18 * 60 + 30
+const isNight = () => { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return m < DAWN || m >= DUSK }
+const onClock = (f: () => void) => { const id = setInterval(f, 30_000); document.addEventListener('visibilitychange', f); return () => { clearInterval(id); document.removeEventListener('visibilitychange', f) } }
 const go = (to: string) => { window.location.hash = to }
 
 export function Sukoon() {
   const hash = useSyncExternalStore(onHash, () => window.location.hash.slice(1), () => '')
-  const dark = useSyncExternalStore(subDark, isDark, () => false), reduced = useSyncExternalStore(subStill, isStill, () => false)
+  const late = useSyncExternalStore(onClock, isNight, () => false), reduced = useSyncExternalStore(subStill, isStill, () => false)
   const [nightPick, setNight] = useState<boolean | null>(null), [playPick, setPlay] = useState<boolean | null>(null)
   const [look, setLook] = useState<'vanshika' | 'jai'>('vanshika'), [tick, setTick] = useState<Tick | null>(null)
   const [sound, setSound] = useState(true), [awake, setAwake] = useState(false), audible = sound && awake
-  const night = nightPick ?? dark, paused = !(playPick ?? !reduced)
+  const night = nightPick ?? late, paused = !(playPick ?? !reduced)
 
   const [fid, pos, from] = hash.split('/'), feeling = fid in FEELINGS ? FEELINGS[fid as FeelingId] : null
   const done = !!feeling && pos === 'done', n = feeling ? Math.max(0, Math.min(feeling.skills.length - 1, (Number(pos) || 1) - 1)) : 0
