@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
       // the marketing pages stay static files in /public; each host's root maps to its page
       beforeFiles: [
         { source: '/', has: host('potluck.kiranacounselling.com'), destination: '/diwali-meetup.html' },
+        { source: '/', has: host('sukoon.kiranacounselling.com'), destination: '/sukoon' },
         { source: '/', destination: '/home.html' },
         { source: '/onboarding', destination: '/therapy.html' },
       ],
